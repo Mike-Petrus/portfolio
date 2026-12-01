@@ -201,46 +201,50 @@ flowchart TB
   {
     id: 'cpp-3d-software-renderer',
     title: 'CPU Renderer (C++)',
-    tagline: 'Cross-Platform 3D Software Rasterizer Built From Scratch in C++ & SDL3',
+    tagline: 'Cross-Platform 3D Software Renderer & Physics Sandbox (C++20 / SDL3)',
     category: 'Graphics Programming & Low-Level Systems',
     featured: true,
     spotlightRank: 'secondary',
-    status: 'Phase 7 Complete — Per-Pixel Lighting & Shading',
+    status: 'v1.0 — Milestone 1 Complete',
     summary:
-      'A cross-platform 3D software renderer written from scratch in C++ using SDL3 strictly for windowing and framebuffer presentation. Implements the full CPU graphics pipeline through Phase 7—including barycentric rasterization, Z-buffering, and per-pixel Lambert & Blinn-Phong lighting.',
+      'A cross-platform 3D software renderer and planned physics sandbox built from scratch in C++20 and SDL3. Milestone 1 implements the full CPU rasterization and Blinn-Phong lighting pipeline with an interactive spherical orbit camera—without OpenGL, Vulkan, or Direct3D.',
     overviewParagraphs: [
-      'Designed as a phased graphics engineering project targeting Windows and Linux via CMake, this renderer implements the core 3D pipeline on the CPU without OpenGL, Direct3D, or Vulkan draw calls.',
-      'Through Phase 7, the engine implements a manual pixel framebuffer presented to an SDL3 texture, Bresenham line and 2D triangle rasterization, custom Vec2/Vec3/Vec4 and Mat4 linear algebra, full Model-View-Projection transforms with perspective divide, barycentric triangle fill, back-face culling, Z-buffer depth testing, and per-pixel Lambert diffuse and Blinn-Phong specular lighting.',
-      'The codebase is modularized into platform, math, scene, and renderer layers so upcoming milestones—multi-cube scenes with materials and camera controls (Phase 8), an OpenGL shader backend (Milestone 2), and .obj mesh loading (Milestone 3)—slot in without rewriting scene abstractions.',
+      'A cross-platform C++20 and SDL3 graphics engine built with CMake (Windows MSVC and Linux GCC/Clang) to implement a real-time 3D rendering pipeline from raw CPU pixels without hardware graphics APIs.',
+      'Milestone 1 (v1.0-software-renderer) delivers a manual CPU framebuffer and depth buffer, column-major math (linalg.h plus custom transform and projection modules), a Model-View-Projection pipeline, barycentric triangle fill, back-face culling, Z-buffering, per-pixel Lambert diffuse and Blinn-Phong specular lighting, 4 independently rotating cubes with distinct materials, and an interactive spherical orbit/pan/zoom camera.',
+      'The modular math/, renderer/, and scene/ layout is built to extend cleanly into Milestone 2 (Wavefront .obj loading, smooth normals, and perspective-correct UV texturing) and Milestone 3 (fixed-timestep rigid-body physics, 3D spatial hash grid, and a lock-free 64×64 tile-based parallel rasterizer on a C++20 thread pool).',
     ],
     highlights: [
-      'Manual CPU framebuffer and Z-buffer blitted through SDL3 with zero GPU graphics APIs',
-      'Custom C++ math library (Vec2, Vec3, Vec4, Mat4) and full Model -> View -> Projection -> Screen pipeline',
-      'Phase 7 per-pixel CPU lighting with surface normals, Lambert diffuse, and Blinn-Phong specular shading',
-      'Barycentric triangle rasterizer supporting back-face culling and Z-buffer depth sorting',
+      'Manual CPU pixel framebuffer and Z-buffer presented via SDL3 with zero GPU graphics APIs',
+      'Column-major 3D math pipeline (linalg.h + custom transform/projection) with back-face culling and barycentric fill',
+      'Per-pixel Lambert diffuse and Blinn-Phong specular shading across 4 rotating cubes with distinct materials',
+      'Interactive spherical orbit, screen-plane pan (Mouse 1 / WASD), scroll zoom, and camera reset controls',
     ],
-    techTags: ['C++', 'SDL3', 'CMake', '3D Math', 'Software Rasterization'],
+    techTags: ['C++20', 'SDL3', 'CMake', '3D Math', 'Software Rasterization'],
     techBreakdown: [
       {
         category: 'Language & Build',
-        items: ['C++ (MSVC / GCC / Clang)', 'SDL3 (Window, Events, Texture Blit)', 'CMake (Windows & Linux)'],
-      },
-      {
-        category: 'Implemented (Phases 1–7)',
         items: [
-          'CPU Framebuffer & Depth Buffer',
-          'Custom Vec2/3/4 & Mat4 Math Library',
-          'MVP Pipeline & Perspective Divide',
-          'Barycentric Fill, Back-Face Culling & Z-Buffer',
-          'Per-Pixel Lambert Diffuse & Blinn-Phong Specular',
+          'C++20 (MSVC / GCC / Clang)',
+          'SDL3 (Window, Events, Texture Blit)',
+          'CMake (Windows & Linux, Release Builds)',
+          'linalg.h (Column-Major, OpenGL-Aligned)',
         ],
       },
       {
-        category: 'Planned Roadmap',
+        category: 'Milestone 1 — Completed (v1.0)',
         items: [
-          'Phase 8: Multi-Cube Scene, Materials & Camera',
-          'Milestone 2: OpenGL Vertex/Fragment Backend',
-          'Milestone 3: .obj Mesh Loading & Mini-Engine Demo',
+          'CPU Framebuffer & Z-Buffer',
+          'MVP Pipeline & Barycentric Rasterizer',
+          'Back-Face Culling & Per-Pixel Blinn-Phong Lighting',
+          'Interactive Spherical Orbit / Pan / Zoom Camera',
+        ],
+      },
+      {
+        category: 'Roadmap (Milestones 2–3)',
+        items: [
+          'M2 (v2.0): .obj Parser, Smooth Normals & Perspective-Correct UV Texturing',
+          'M3 (v3.0): Fixed-Timestep Rigid-Body Physics & Collision Resolution',
+          'M3 (v3.0): 3D Spatial Hash Grid & C++20 Tile-Based Parallel Rasterizer',
         ],
       },
     ],
@@ -253,10 +257,9 @@ flowchart TB
       },
     ],
     video: {
-      title: 'CPU Renderer — Phase 7 Per-Pixel Lighting Demo',
-      localSrc: '/media/renderer/phase7-lighting.mp4',
-      placeholderNote:
-        'Video slot ready: capture a short clip of the Phase 6 rotating cubes and set `video.localSrc` (e.g., `/media/renderer/phase6-cubes.mp4`) or `video.youtubeId` in `src/data/projects.ts`.',
+      title: 'CPU Renderer — Milestone 1 (v1.0) Demo',
+      localSrc: '/media/renderer/Milestone-1-Demo.mp4',
+      placeholderNote: '',
       aspectRatio: '16/9',
     },
     gallery: [
@@ -285,29 +288,31 @@ flowchart TB
         suggestedPath: '/media/renderer/wireframe-cube.png',
       },
     ],
-    readmeMarkdown: `# CPU Renderer (C++)
+    readmeMarkdown: `# CPU Renderer (C++20 / SDL3)
 
-A cross-platform 3D software renderer built from scratch in **C++** and **SDL3** using **CMake** (Windows + Linux).
+A cross-platform 3D software renderer and planned physics sandbox built from scratch in **C++20** and **SDL3** using **CMake** (Windows + Linux). Implements a real-time CPU rendering pipeline without OpenGL, Vulkan, or Direct3D.
 
-## Current Progress: Phase 7 Complete
-- **Phase 1–2 (Platform & Framebuffer):** SDL3 window, event/timing loop, and direct pixel framebuffer presentation.
-- **Phase 3 (2D Rasterization):** Bresenham line drawing, triangle outlines, and filled triangles.
-- **Phase 4–5 (3D Math & Pipeline):** Custom \`Vec3\`/\`Vec4\`/\`Mat4\`, Model-View-Projection transforms, perspective divide, and wireframe cubes.
-- **Phase 6 (Real Rasterizer):** Barycentric triangle fill, back-face culling, and Z-buffer depth testing.
-- **Phase 7 (Lighting):** Surface normals, Lambert diffuse shading, Blinn-Phong specular highlights, and per-pixel CPU lighting.
+## Milestones
+- **Milestone 1 — Software Renderer (\`v1.0-software-renderer\`, Completed):** CPU barycentric rasterizer, Z-buffer & back-face culling, per-pixel Lambert diffuse + Blinn-Phong specular lighting, 4 independently rotating cubes with distinct materials, and an interactive spherical orbit camera.
+- **Milestone 2 — Asset Pipeline & Texturing (\`v2.0-textured-renderer\`, Next Focus):** \`.obj\` mesh parser (\`v\`, \`vt\`, \`vn\`, \`f\`), per-vertex smooth normals (Phong interpolation), UV texture mapping, and perspective-correct (\`1/w\`) attribute interpolation.
+- **Milestone 3 — CPU Physics Sandbox & Parallel Engine (\`v3.0-physics-sandbox\`, Planned):** Fixed-timestep loop (\`SceneObject\` / \`RigidBody\`), procedural spheres/planes and rigid-body collisions, 3D spatial hash grid, C++20 multithreaded 64×64 tile-based rasterizer, and an OBB/SAT stacking or SPH fluid capstone.
 
-## Upcoming Milestones
-- **Phase 8 (\`v1.0-software-renderer\`):** Multi-cube scene with independent rotations, distinct materials, and interactive camera movement.
-- **Milestone 2:** Swap CPU rasterizer for an OpenGL vertex/fragment shader backend over the same scene architecture.
-- **Milestone 3:** \`.obj\` mesh loading, input/camera abstractions, and mini-engine scene demo.
+## Controls
+- **Mouse 2 Drag:** Orbit camera
+- **Mouse 1 Drag / WASD:** Pan across screen plane
+- **Scroll Wheel:** Zoom
+- **\`R\`:** Reset camera
+- **\`Esc\`:** Exit
 
 ## Build From Source
 \`\`\`bash
 git clone https://github.com/Mike-Petrus/cpu-renderer.git
 cd cpu-renderer
 cmake -B build
-cmake --build build
-\`\`\``,
+cmake --build build --config Release
+\`\`\`
+
+> **Note:** Release builds run **10–30× faster** than Debug builds for real-time software rasterization.`,
   },
 
   // ---------------------------------------------------------------------------
