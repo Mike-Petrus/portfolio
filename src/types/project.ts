@@ -31,9 +31,24 @@ export interface ProjectImage {
   readonly alt: string;
   readonly caption: string;
   readonly src?: string;
+  readonly localSrc?: string;
   readonly placeholderLabel: string;
   readonly suggestedPath: string;
 }
+
+export type LightboxItem =
+  | {
+      readonly kind?: 'image';
+      readonly src: string;
+      readonly alt: string;
+      readonly caption?: string;
+    }
+  | {
+      readonly kind: 'svg';
+      readonly svgHtml: string;
+      readonly alt: string;
+      readonly caption?: string;
+    };
 
 export interface ProjectLink {
   readonly label: string;
@@ -55,7 +70,7 @@ export interface Project {
   readonly highlights: readonly string[];
   readonly techTags: readonly string[];
   readonly techBreakdown: readonly TechGroup[];
-  readonly repoUrl: string;
+  readonly repoUrl?: string;
   readonly links?: readonly ProjectLink[];
   readonly video?: ProjectVideo;
   readonly gallery: readonly ProjectImage[];

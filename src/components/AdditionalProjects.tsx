@@ -29,8 +29,7 @@ export function AdditionalProjects({
           </h2>
         </div>
         <p className="max-w-md text-sm text-[#A19CB2]">
-          Supporting software engineering, gameplay AI, and graphics tooling entries managed in{' '}
-          <code className="font-mono text-xs text-[#A78BFA]">src/data/projects.ts</code>.
+          Distributed systems and full-stack software engineering projects spanning consensus protocols, networking, and web services.
         </p>
       </div>
 
@@ -85,15 +84,17 @@ export function AdditionalProjects({
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <a
-                href={project.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A19CB2] transition-colors hover:text-[#F4F3F8]"
-              >
-                <GitHubIcon className="h-4 w-4" />
-                <span>GitHub</span>
-              </a>
+              {project.repoUrl ? (
+                <a
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A19CB2] transition-colors hover:text-[#F4F3F8]"
+                >
+                  <GitHubIcon className="h-4 w-4" />
+                  <span>GitHub</span>
+                </a>
+              ) : null}
             </div>
           </article>
         ))}

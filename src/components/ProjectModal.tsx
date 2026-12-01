@@ -7,9 +7,10 @@ import {
   Layers,
   X,
 } from 'lucide-react';
-import type { Project } from '../types/project';
+import type { LightboxItem, Project } from '../types/project';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { MediaGallery } from './MediaGallery';
+import { MediaLightbox } from './MediaLightbox';
 import { GitHubIcon } from './SocialIcons';
 
 type ModalTab = 'overview' | 'media' | 'readme';
@@ -22,17 +23,25 @@ interface ProjectModalProps {
 const TABS: readonly {
   readonly id: ModalTab;
   readonly label: string;
+  readonly shortLabel: string;
 }[] = [
-  { id: 'overview', label: 'Overview & Tech Breakdown' },
-  { id: 'media', label: 'Media' },
-  { id: 'readme', label: 'README Excerpt' },
+  { id: 'overview', label: 'Overview & Tech Breakdown', shortLabel: 'Overview' },
+  { id: 'media', label: 'Media', shortLabel: 'Media' },
+  { id: 'readme', label: 'README Excerpt', shortLabel: 'README' },
 ];
 
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
   const [activeTab, setActiveTab] = useState<ModalTab>('overview');
+  const [lightbox, setLightbox] = useState<{
+    readonly items: readonly LightboxItem[];
+    readonly index: number;
+  } | null>(null);
+
+  const isLightboxOpen = lightbox !== null;
 
   useEffect(() => {
     setActiveTab('overview');
+    setLightbox(null);
   }, [project?.id]);
 
   useEffect(() => {
@@ -44,7 +53,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isLightboxOpen) {
         onClose();
       }
     };
@@ -54,26 +63,32 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [project, onClose]);
+  }, [project, onClose, isLightboxOpen]);
 
   if (!project) {
     return null;
   }
 
+  const hasMedia = Boolean(project.video) || project.gallery.length > 0;
+  const visibleTabs = hasMedia
+    ? TABS
+    : TABS.filter((tab) => tab.id !== 'media');
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A090F]/80 p-3 backdrop-blur-sm sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="project-modal-title"
-      onClick={onClose}
-    >
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A090F]/80 p-3 backdrop-blur-sm sm:p-6"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        onClick={onClose}
+      >
       <div
         className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#262138] bg-[#13111C] shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#262138] px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#262138] px-5 py-4 sm:px-6 sm:py-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               {project.featured ? (
@@ -103,16 +118,18 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <a
-              href={project.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-lg border border-[#262138] bg-[#0A090F] px-3 py-2 text-xs font-medium text-[#F4F3F8] transition-colors hover:border-[#6D28D9] hover:text-[#A78BFA] sm:inline-flex"
-            >
-              <GitHubIcon className="h-3.5 w-3.5" />
-              <span>Repository</span>
-              <ExternalLink className="h-3 w-3 text-[#A19CB2]" aria-hidden="true" />
-            </a>
+            {project.repoUrl ? (
+              <a
+                href={project.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden items-center gap-1.5 rounded-lg border border-[#262138] bg-[#0A090F] px-3 py-2 text-xs font-medium text-[#F4F3F8] transition-colors hover:border-[#6D28D9] hover:text-[#A78BFA] sm:inline-flex"
+              >
+                <GitHubIcon className="h-3.5 w-3.5" />
+                <span>Repository</span>
+                <ExternalLink className="h-3 w-3 text-[#A19CB2]" aria-hidden="true" />
+              </a>
+            ) : null}
 
             <button
               type="button"
@@ -129,9 +146,9 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         <div
           role="tablist"
           aria-label="Project detail sections"
-          className="flex overflow-x-auto border-b border-[#262138] bg-[#0A090F]/60 px-5 sm:px-6"
+          className="flex shrink-0 overflow-x-auto border-b border-[#262138] bg-[#0A090F]/60 px-3 sm:px-6"
         >
-          {TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -142,29 +159,30 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 aria-selected={isActive}
                 aria-controls={`tabpanel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`inline-flex flex-1 shrink-0 cursor-pointer items-center justify-center gap-1.5 border-b-2 px-3 py-3 text-xs font-semibold transition-colors sm:flex-initial sm:justify-start sm:gap-2 sm:px-4 sm:text-sm ${
                   isActive
                     ? 'border-[#A78BFA] text-[#F4F3F8]'
                     : 'border-transparent text-[#A19CB2] hover:text-[#F4F3F8]'
                 }`}
               >
                 {tab.id === 'overview' ? (
-                  <Layers className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
+                  <Layers className="h-4 w-4 shrink-0 text-[#A78BFA]" aria-hidden="true" />
                 ) : null}
                 {tab.id === 'media' ? (
-                  <ImageIcon className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
+                  <ImageIcon className="h-4 w-4 shrink-0 text-[#A78BFA]" aria-hidden="true" />
                 ) : null}
                 {tab.id === 'readme' ? (
-                  <FileCode2 className="h-4 w-4 text-[#A78BFA]" aria-hidden="true" />
+                  <FileCode2 className="h-4 w-4 shrink-0 text-[#A78BFA]" aria-hidden="true" />
                 ) : null}
-                <span>{tab.label}</span>
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </button>
             );
           })}
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-6">
           {activeTab === 'overview' ? (
             <div
               id="tabpanel-overview"
@@ -230,12 +248,13 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </div>
           ) : null}
 
-          {activeTab === 'media' ? (
+          {hasMedia && activeTab === 'media' ? (
             <div id="tabpanel-media" role="tabpanel" aria-labelledby="tab-media">
               <MediaGallery
                 projectTitle={project.title}
                 video={project.video}
                 gallery={project.gallery}
+                onOpenLightbox={(items, index) => setLightbox({ items, index })}
               />
             </div>
           ) : null}
@@ -249,27 +268,47 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             >
               <div className="flex items-center justify-between rounded-lg border border-[#262138] bg-[#0A090F] px-4 py-2.5">
                 <span className="font-mono text-xs text-[#A19CB2]">
-                  README Excerpt — sourced from{' '}
-                  <code className="text-[#A78BFA]">src/data/projects.ts</code>
+                  Project README Excerpt
                 </span>
-                <a
-                  href={project.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-xs text-[#A78BFA] hover:text-[#F4F3F8]"
-                >
-                  <span>Full Repo</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
+                {project.repoUrl ? (
+                  <a
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-[#A78BFA] hover:text-[#F4F3F8]"
+                  >
+                    <span>Full Repo</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                ) : null}
               </div>
 
               <div className="rounded-lg border border-[#262138] bg-[#13111C] p-5 sm:p-6">
-                <MarkdownRenderer content={project.readmeMarkdown} />
+                <MarkdownRenderer
+                  content={project.readmeMarkdown}
+                  onImageClick={(image) =>
+                    setLightbox({ items: [image], index: 0 })
+                  }
+                />
               </div>
             </div>
           ) : null}
         </div>
       </div>
     </div>
+
+      {lightbox ? (
+        <MediaLightbox
+          items={lightbox.items}
+          currentIndex={lightbox.index}
+          onClose={() => setLightbox(null)}
+          onNavigate={(nextIndex) =>
+            setLightbox((current) =>
+              current ? { ...current, index: nextIndex } : null
+            )
+          }
+        />
+      ) : null}
+    </>
   );
 }

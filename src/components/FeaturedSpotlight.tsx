@@ -118,15 +118,17 @@ export function FeaturedSpotlight({
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </button>
 
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded-lg border border-[#262138] bg-[#0A090F] px-4 py-2.5 text-sm font-medium text-[#A19CB2] transition-colors hover:border-[#6D28D9] hover:text-[#F4F3F8]"
-                    >
-                      <GitHubIcon className="h-4 w-4" />
-                      <span>GitHub</span>
-                    </a>
+                    {project.repoUrl ? (
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border border-[#262138] bg-[#0A090F] px-4 py-2.5 text-sm font-medium text-[#A19CB2] transition-colors hover:border-[#6D28D9] hover:text-[#F4F3F8]"
+                      >
+                        <GitHubIcon className="h-4 w-4" />
+                        <span>GitHub</span>
+                      </a>
+                    ) : null}
                   </div>
                 </div>
 

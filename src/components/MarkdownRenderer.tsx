@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
+import { Maximize2 } from 'lucide-react';
+import type { LightboxItem } from '../types/project';
+import { MermaidDiagram } from './MermaidDiagram';
 
 interface MarkdownRendererProps {
   readonly content: string;
+  readonly onImageClick?: (image: LightboxItem) => void;
 }
 
 type MarkdownBlock =
@@ -11,6 +15,7 @@ type MarkdownBlock =
   | { readonly type: 'ordered-list'; readonly items: readonly string[] }
   | { readonly type: 'blockquote'; readonly text: string }
   | { readonly type: 'code'; readonly language: string; readonly code: string }
+  | { readonly type: 'image'; readonly alt: string; readonly src: string }
   | { readonly type: 'hr' };
 
 function isSafeUrl(rawUrl: string): boolean {
@@ -22,9 +27,75 @@ function isSafeUrl(rawUrl: string): boolean {
   );
 }
 
-function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
+function renderMarkdownImage(
+  src: string,
+  alt: string,
+  key: string,
+  onImageClick?: (image: LightboxItem) => void,
+  isBlock = false
+): ReactNode {
+  const trimmedSrc = src.trim();
+  if (!isSafeUrl(trimmedSrc)) {
+    return alt;
+  }
+
+  const label = alt.trim() || 'Project image';
+
+  const button = (
+    <button
+      key={isBlock ? undefined : key}
+      type="button"
+      onClick={() =>
+        onImageClick?.({
+          src: trimmedSrc,
+          alt: label,
+          caption: alt.trim() || undefined,
+        })
+      }
+      aria-label={`Expand ${label} in fullscreen lightbox`}
+      className={`group relative block overflow-hidden rounded-lg border border-[#262138] bg-[#0A090F] transition-colors hover:border-[#6D28D9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA] ${
+        onImageClick ? 'cursor-zoom-in' : 'cursor-default'
+      } ${isBlock ? 'w-full' : 'my-2 inline-block max-w-full align-middle'}`}
+    >
+      <img
+        src={trimmedSrc}
+        alt={label}
+        loading="lazy"
+        className="mx-auto max-h-[420px] w-full object-contain"
+      />
+      {onImageClick ? (
+        <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-md border border-[#262138] bg-[#13111C]/90 px-2 py-1 font-mono text-[11px] font-medium text-[#F4F3F8] opacity-80 shadow-md transition-opacity group-hover:border-[#6D28D9] group-hover:opacity-100">
+          <Maximize2 className="h-3 w-3 text-[#A78BFA]" aria-hidden="true" />
+          <span>Expand</span>
+        </span>
+      ) : null}
+    </button>
+  );
+
+  if (!isBlock) {
+    return button;
+  }
+
+  return (
+    <figure key={key} className="space-y-2">
+      {button}
+      {alt.trim() ? (
+        <figcaption className="text-center text-xs text-[#A19CB2]">
+          {alt.trim()}
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function renderInlineMarkdown(
+  text: string,
+  keyPrefix: string,
+  onImageClick?: (image: LightboxItem) => void
+): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const tokenPattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
+  const tokenPattern =
+    /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null = tokenPattern.exec(text);
   let tokenIndex = 0;
@@ -59,6 +130,15 @@ function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
           {token.slice(1, -1)}
         </em>
       );
+    } else if (token.startsWith('![')) {
+      const closeBracket = token.indexOf('](');
+      if (closeBracket !== -1) {
+        const alt = token.slice(2, closeBracket);
+        const src = token.slice(closeBracket + 2, -1);
+        nodes.push(renderMarkdownImage(src, alt, key, onImageClick, false));
+      } else {
+        nodes.push(token);
+      }
     } else if (token.startsWith('[')) {
       const closeBracket = token.indexOf('](');
       if (closeBracket !== -1) {
@@ -136,6 +216,17 @@ function parseMarkdownBlocks(markdown: string): readonly MarkdownBlock[] {
       continue;
     }
 
+    const standaloneImageMatch = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(trimmed);
+    if (standaloneImageMatch) {
+      blocks.push({
+        type: 'image',
+        alt: standaloneImageMatch[1] ?? '',
+        src: standaloneImageMatch[2] ?? '',
+      });
+      index += 1;
+      continue;
+    }
+
     if (trimmed.startsWith('### ')) {
       blocks.push({ type: 'heading', level: 3, text: trimmed.slice(4).trim() });
       index += 1;
@@ -208,6 +299,7 @@ function parseMarkdownBlocks(markdown: string): readonly MarkdownBlock[] {
         current.startsWith('- ') ||
         current.startsWith('* ') ||
         /^\d+\.\s+/.test(current) ||
+        /^!\[[^\]]*\]\([^)]+\)$/.test(current) ||
         current === '---'
       ) {
         break;
@@ -221,7 +313,10 @@ function parseMarkdownBlocks(markdown: string): readonly MarkdownBlock[] {
   return blocks;
 }
 
-export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+export function MarkdownRenderer({
+  content,
+  onImageClick,
+}: MarkdownRendererProps) {
   const blocks = parseMarkdownBlocks(content);
 
   return (
@@ -237,7 +332,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                   key={key}
                   className="border-b border-[#262138] pb-2 text-xl font-bold text-[#F4F3F8]"
                 >
-                  {renderInlineMarkdown(block.text, key)}
+                  {renderInlineMarkdown(block.text, key, onImageClick)}
                 </h3>
               );
             }
@@ -247,7 +342,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                   key={key}
                   className="pt-2 text-base font-semibold text-[#F4F3F8]"
                 >
-                  {renderInlineMarkdown(block.text, key)}
+                  {renderInlineMarkdown(block.text, key, onImageClick)}
                 </h4>
               );
             }
@@ -256,7 +351,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                 key={key}
                 className="pt-1 text-sm font-semibold uppercase tracking-wide text-[#A78BFA]"
               >
-                {renderInlineMarkdown(block.text, key)}
+                {renderInlineMarkdown(block.text, key, onImageClick)}
               </h5>
             );
           }
@@ -264,7 +359,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           case 'paragraph':
             return (
               <p key={key} className="leading-relaxed text-[#A19CB2]">
-                {renderInlineMarkdown(block.text, key)}
+                {renderInlineMarkdown(block.text, key, onImageClick)}
               </p>
             );
 
@@ -273,7 +368,11 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
               <ul key={key} className="list-disc space-y-1.5 pl-5 text-[#A19CB2]">
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-li-${itemIdx}`}>
-                    {renderInlineMarkdown(item, `${key}-li-${itemIdx}`)}
+                    {renderInlineMarkdown(
+                      item,
+                      `${key}-li-${itemIdx}`,
+                      onImageClick
+                    )}
                   </li>
                 ))}
               </ul>
@@ -284,7 +383,11 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
               <ol key={key} className="list-decimal space-y-1.5 pl-5 text-[#A19CB2]">
                 {block.items.map((item, itemIdx) => (
                   <li key={`${key}-ol-${itemIdx}`}>
-                    {renderInlineMarkdown(item, `${key}-ol-${itemIdx}`)}
+                    {renderInlineMarkdown(
+                      item,
+                      `${key}-ol-${itemIdx}`,
+                      onImageClick
+                    )}
                   </li>
                 ))}
               </ol>
@@ -296,11 +399,25 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                 key={key}
                 className="rounded-r-lg border-l-2 border-[#6D28D9] bg-[#0A090F] px-4 py-3 text-sm text-[#F4F3F8]/90"
               >
-                {renderInlineMarkdown(block.text, key)}
+                {renderInlineMarkdown(block.text, key, onImageClick)}
               </blockquote>
             );
 
-          case 'code':
+          case 'code': {
+            const normalizedLang = block.language.trim().toLowerCase();
+            if (
+              normalizedLang === 'mermaid' ||
+              normalizedLang === 'language-mermaid'
+            ) {
+              return (
+                <MermaidDiagram
+                  key={key}
+                  chart={block.code}
+                  onExpand={onImageClick}
+                />
+              );
+            }
+
             return (
               <div
                 key={key}
@@ -315,6 +432,16 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                   <code>{block.code}</code>
                 </pre>
               </div>
+            );
+          }
+
+          case 'image':
+            return renderMarkdownImage(
+              block.src,
+              block.alt,
+              key,
+              onImageClick,
+              true
             );
 
           case 'hr':

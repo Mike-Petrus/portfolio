@@ -1,14 +1,45 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Play } from 'lucide-react';
-import type { ProjectImage, ProjectVideo } from '../types/project';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
+  Maximize2,
+  Play,
+} from 'lucide-react';
+import type { LightboxItem, ProjectImage, ProjectVideo } from '../types/project';
 
 interface MediaGalleryProps {
   readonly projectTitle: string;
   readonly video?: ProjectVideo;
   readonly gallery: readonly ProjectImage[];
+  readonly onOpenLightbox?: (
+    items: readonly LightboxItem[],
+    startIndex: number
+  ) => void;
 }
 
-export function MediaGallery({ projectTitle, video, gallery }: MediaGalleryProps) {
+function getVideoSrc(item: ProjectImage): string | undefined {
+  if (item.localSrc) {
+    return item.localSrc;
+  }
+  if (item.src && /\.(mp4|webm)$/i.test(item.src.trim())) {
+    return item.src;
+  }
+  return undefined;
+}
+
+function isLightboxImage(
+  item: ProjectImage
+): item is ProjectImage & { readonly src: string } {
+  return Boolean(item.src) && !getVideoSrc(item);
+}
+
+export function MediaGallery({
+  projectTitle,
+  video,
+  gallery,
+  onOpenLightbox,
+}: MediaGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -16,7 +47,30 @@ export function MediaGallery({ projectTitle, video, gallery }: MediaGalleryProps
   }, [projectTitle]);
 
   const activeImage = gallery[activeIndex];
+  const activeVideoSrc = activeImage ? getVideoSrc(activeImage) : undefined;
   const hasMultipleImages = gallery.length > 1;
+
+  const openItemInLightbox = (targetItem: ProjectImage) => {
+    if (!onOpenLightbox || !isLightboxImage(targetItem)) {
+      return;
+    }
+
+    const lightboxSourceItems = gallery.filter(isLightboxImage);
+    const lightboxItems: readonly LightboxItem[] = lightboxSourceItems.map(
+      (img) => ({
+        src: img.src,
+        alt: img.alt,
+        caption: img.caption,
+      })
+    );
+    const targetIndex = lightboxSourceItems.findIndex(
+      (img) => img.id === targetItem.id
+    );
+
+    if (targetIndex !== -1) {
+      onOpenLightbox(lightboxItems, targetIndex);
+    }
+  };
 
   const handlePrev = () => {
     if (gallery.length === 0) {
@@ -64,6 +118,7 @@ export function MediaGallery({ projectTitle, video, gallery }: MediaGalleryProps
                 src={video.localSrc}
                 poster={video.posterSrc}
                 controls
+                loop
                 playsInline
                 className="h-full w-full object-contain"
               >
@@ -100,14 +155,36 @@ export function MediaGallery({ projectTitle, video, gallery }: MediaGalleryProps
           </div>
 
           <div className="relative overflow-hidden rounded-lg border border-[#262138] bg-[#0A090F]">
-            {activeImage.src ? (
-              <div className="aspect-video w-full bg-[#0A090F]">
+            {activeVideoSrc ? (
+              <div className="aspect-video w-full border-b border-[#262138] bg-[#0A090F]">
+                <video
+                  key={activeVideoSrc}
+                  src={activeVideoSrc}
+                  controls
+                  loop
+                  playsInline
+                  className="h-full w-full object-contain"
+                >
+                  Your browser does not support embedded video playback.
+                </video>
+              </div>
+            ) : isLightboxImage(activeImage) ? (
+              <button
+                type="button"
+                onClick={() => openItemInLightbox(activeImage)}
+                aria-label={`Expand ${activeImage.placeholderLabel} in fullscreen lightbox`}
+                className="group relative block aspect-video w-full cursor-zoom-in border-b border-[#262138] bg-[#0A090F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]"
+              >
                 <img
                   src={activeImage.src}
                   alt={activeImage.alt}
                   className="h-full w-full object-contain"
                 />
-              </div>
+                <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-md border border-[#262138] bg-[#13111C]/90 px-2.5 py-1 font-mono text-[11px] font-medium text-[#F4F3F8] opacity-85 shadow-md transition-opacity group-hover:border-[#6D28D9] group-hover:opacity-100">
+                  <Maximize2 className="h-3.5 w-3.5 text-[#A78BFA]" aria-hidden="true" />
+                  <span>Expand</span>
+                </span>
+              </button>
             ) : (
               <div className="flex aspect-video w-full flex-col items-center justify-center border-b border-[#262138] p-6 text-center">
                 <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#262138] bg-[#13111C] text-[#A78BFA]">
@@ -155,17 +232,48 @@ export function MediaGallery({ projectTitle, video, gallery }: MediaGalleryProps
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {gallery.map((item, idx) => {
                 const isSelected = idx === activeIndex;
+                const itemVideoSrc = getVideoSrc(item);
+                const itemIsImage = isLightboxImage(item);
+
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    className={`cursor-pointer rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                    onClick={() => {
+                      setActiveIndex(idx);
+                      if (itemIsImage) {
+                        openItemInLightbox(item);
+                      }
+                    }}
+                    className={`group rounded-lg border p-2.5 text-left transition-colors ${
+                      itemIsImage ? 'cursor-zoom-in' : 'cursor-pointer'
+                    } ${
                       isSelected
                         ? 'border-[#A78BFA] bg-[#1A1726]'
                         : 'border-[#262138] bg-[#0A090F] hover:border-[#6D28D9]'
                     }`}
                   >
+                    {itemIsImage ? (
+                      <div className="relative mb-2 aspect-video w-full overflow-hidden rounded border border-[#262138] bg-[#0A090F]">
+                        <img
+                          src={item.src}
+                          alt={item.alt}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                        />
+                        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded bg-[#0A090F]/80 p-1 text-[#A78BFA] opacity-0 transition-opacity group-hover:opacity-100">
+                          <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                        </span>
+                      </div>
+                    ) : itemVideoSrc ? (
+                      <div className="mb-2 flex aspect-video w-full flex-col items-center justify-center gap-1 rounded border border-[#262138] bg-[#13111C] text-[#A78BFA]">
+                        <Play className="h-4 w-4" aria-hidden="true" />
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#A19CB2]">
+                          MP4 Video
+                        </span>
+                      </div>
+                    ) : null}
+
                     <span className="block font-mono text-[11px] text-[#A78BFA]">
                       Slot 0{idx + 1}
                     </span>
